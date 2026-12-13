@@ -137,3 +137,27 @@ test('a blocked call runs once with allowAnyway, and the model\'s answer continu
   assert.equal(turns()[0].answer, 'Ordering.\n\nThe check blocked the order.\n\nYour order is placed.');
   assert.equal(turns().length, 1);
 });
+
+test('an Allow anyway whose answer fails leaves the turn unfailed, since its exchange is already kept', async () => {
+  const { session } = orderSession(['I did not order it.'], ['{"allow":false,"reason":"Not asked."}']);
+  let calls = 0;
+  const failing: ProviderSession = {
+    ...session,
+    chat: async (request) => {
+      if (!request.options?.responseFormat && ++calls === 3) {
+        throw new Error('network down');
+      }
+      return session.chat(request);
+    },
+  };
+  const { tools, ran } = shop();
+  const chat = useChatWith(failing, tools, 'auto');
+  await chat.send('Order Piranesi');
+  turns().at(-1)!.tools[0]!.allowAnyway!();
+  for (let tries = 0; tries < 500 && calls < 3; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual(ran, ['place_order']);
+  assert.notEqual(turns().at(-1)!.failed, true);
+});
