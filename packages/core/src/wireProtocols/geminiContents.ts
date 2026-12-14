@@ -12,7 +12,7 @@
 // `thinkingConfig`, which the model answers without. Any other field, at the top level or inside `generationConfig`,
 // gets a 400 that names it, a field Google adds later too, until someone adds it to one of the lists.
 
-import { textOf } from '../chatContent.ts';
+import { instructionsText, textOf } from '../chatContent.ts';
 import type {
   ChatMessage, ChatResponse, ContentPart, FinishReason, JsonSchema, ToolCall, ToolDefinition, ToolResultPart, Usage,
 } from '../types.ts';
@@ -233,7 +233,7 @@ function readMessages(body: GenerateBody): ChatMessage[] {
   const reading: Reading = { messages: [], open: [], calls: 0 };
   const system = typeof body.systemInstruction === 'string'
     ? body.systemInstruction
-    : textOf(objectList(body.systemInstruction?.parts, 'parts').map(partOf));
+    : instructionsText(objectList(body.systemInstruction?.parts, 'parts').map(partOf));
   if (system) {
     reading.messages.push({ role: 'system', content: system });
   }
